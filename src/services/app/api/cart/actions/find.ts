@@ -15,21 +15,28 @@ async function _find(): Promise<Types.CartView> {
       total: result.total,
       totalLabel: input.formatMoney(result.total),
       items: result.items.map((r) => ({
+        key: input.lineKey(r.sku.id, r.personal),
+        personal: r.personal,
+        print: r.print,
         skuId: r.sku.id,
         productId: r.product.id,
-        image: JSON.parse(r.product.images)[0] ?? null,
+        image: r.image,
         name: r.product.name,
         optionLabel: optionsLabel(r.sku.options),
         quantity: r.item.quantity,
         available: r.sku.onHand - r.sku.reserved,
-        unitPrice: r.sku.price,
-        priceLabel: input.formatMoney(r.sku.price),
+        unitPrice: r.unitPrice,
+        priceLabel: input.formatMoney(r.unitPrice),
         purchasable:
+          r.valid &&
           !r.sku.deletedAt &&
           r.sku.active &&
           !r.product.deletedAt &&
           r.product.status === "active" &&
-          r.sku.onHand - r.sku.reserved >= r.item.quantity,
+          r.sku.onHand - r.sku.reserved >=
+            result.items
+              .filter((other) => other.sku.id === r.sku.id)
+              .reduce((sum, other) => sum + other.item.quantity, 0),
       })),
     };
   });

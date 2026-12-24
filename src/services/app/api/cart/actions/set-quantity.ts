@@ -6,13 +6,18 @@ import { z } from "zod";
 import { commerceAction } from "@/server/commerce";
 import { cartRepository } from "@/server/repository";
 import { requireCustomer } from "@/server/auth";
-async function _setQuantity(skuId: string, quantity: number): Promise<void> {
+async function _setQuantity(
+  skuId: string,
+  quantity: number,
+  personal: input.Personal | null = null,
+): Promise<void> {
   return commerceAction(async () => {
     const actor = await requireCustomer();
     await cartRepository.setQuantity(
       actor.id,
       input.entityId.parse(skuId),
       z.number().int().min(0).max(99).parse(quantity),
+      input.personalSchema.nullable().parse(personal),
     );
   });
 }

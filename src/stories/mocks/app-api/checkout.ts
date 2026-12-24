@@ -51,7 +51,9 @@ export const checkout = {
         quantity: item.quantity,
         refundedQuantity: 0,
         refundableQuantity: item.quantity,
-        image: null,
+        image: item.image,
+        print: item.print,
+        personal: item.personal,
       })),
     });
     db.orders.unshift(order);

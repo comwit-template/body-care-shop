@@ -28,6 +28,9 @@ export const manageActions = action<DomainActions, AppContext>(
       setPage(page: number) {
         this.model.page = page;
       }
+      setLabelText(text: string) {
+        this.model.labelText = text;
+      }
       async refresh() {
         await this.model.list.refetch();
       }

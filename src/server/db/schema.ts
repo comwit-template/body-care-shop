@@ -108,10 +108,12 @@ export const cartItems = sqliteTable(
       .notNull()
       .references(() => skus.id),
     quantity: integer("quantity").notNull(),
+    /** 라벨 글과 포장(`Personal`) JSON. 없으면 빈 글. */
+    personal: text("personal").notNull().default(""),
     ...timestamps(),
   },
   (t) => [
-    uniqueIndex("cart_items_sku_uq").on(t.cartId, t.skuId),
+    uniqueIndex("cart_items_line_uq").on(t.cartId, t.skuId, t.personal),
     index("cart_items_sku_idx").on(t.skuId),
     check("cart_items_quantity_check", sql`${t.quantity} BETWEEN 1 AND 99`),
   ],
@@ -185,6 +187,10 @@ export const orderItems = sqliteTable(
     skuCode: text("sku_code").notNull(),
     options: text("options").notNull(),
     image: text("image"),
+    /** 주문한 라벨 글과 포장(`Personal`) JSON. 없으면 빈 글. */
+    personal: text("personal").notNull().default(""),
+    /** 주문할 때 사진에 찍혀 보이던 글과 자리(`LabelPrint`) JSON. */
+    print: text("print"),
     unitPrice: integer("unit_price").notNull(),
     quantity: integer("quantity").notNull(),
     refundedQuantity: integer("refunded_quantity").notNull().default(0),

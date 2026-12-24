@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { imageSchema } from "./image";
+import { lineKey } from "./label";
 import { emptyProductDetail, productDetailSchema } from "./product-detail";
 
 export const entityId = z.string().uuid();
@@ -106,6 +107,11 @@ export const addressSchema = z.object({
   detail: z.string().trim().max(200),
   memo: z.string().trim().max(200).default(""),
 });
+/** 라벨 글과 포장. 상품에서 고를 수 있는 값인지는 `checkPersonal` 이 본다. */
+export const personalSchema = z.object({
+  text: z.string().max(60),
+  wrap: z.string().max(20),
+});
 export const checkoutSchema = z
   .object({
     expectedTotal: money.optional(),
@@ -114,6 +120,7 @@ export const checkoutSchema = z
         z.object({
           skuId: entityId,
           quantity: z.number().int().min(1).max(99),
+          personal: personalSchema.nullish(),
         }),
       )
       .min(1)
@@ -122,11 +129,14 @@ export const checkoutSchema = z
     requestKey,
   })
   .superRefine((value, ctx) => {
-    if (new Set(value.items.map((i) => i.skuId)).size !== value.items.length)
+    if (
+      new Set(value.items.map((i) => lineKey(i.skuId, i.personal))).size !==
+      value.items.length
+    )
       ctx.addIssue({
         code: "custom",
         path: ["items"],
-        message: "중복 SKU는 수량을 합쳐서 주문해주세요.",
+        message: "같은 상품은 수량을 합쳐서 주문해주세요.",
       });
   });
 export const confirmSchema = z.object({
@@ -206,7 +216,7 @@ export {
   formatOptions,
   formatOrderNumber,
 } from "./format";
-export const emptyPage = <T,>() => ({
+export const emptyPage = <T>() => ({
   items: [] as T[],
   total: 0,
   page: 1,
@@ -216,7 +226,23 @@ export const emptyPage = <T,>() => ({
 export { imageSchema } from "./image";
 export {
   emptyProductDetail,
+  markSchema,
   productDetailSchema,
+  type Mark,
   type ProductDetail,
 } from "./product-detail";
+export {
+  checkPersonal,
+  cleanLabelText,
+  labelLength,
+  labelProblem,
+  labelView,
+  lineKey,
+  linePhoto,
+  mainSku,
+  personalKey,
+  readPersonal,
+  type LabelPrint,
+  type Personal,
+} from "./label";
 export type * from "./types";

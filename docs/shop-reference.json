@@ -1,6 +1,6 @@
 {
   "schemaFiles": {
-    "src/server/db/schema.ts": "877c8095acbef5491562a287b5f31f0db19685360e9e2880bb3322a9fabbb6ff",
+    "src/server/db/schema.ts": "af4ed281100ef587aa16adace83596d9890324c63a676654fea210d46ee792dd",
     "src/server/db/plugin/auth/app-schema.ts": "fa15cb45aa66a18b06a5cdd61e5eb8622b79936ca25a1e2473823ddf3169293f",
     "src/server/db/plugin/auth/admin-schema.ts": "9a8361b999bf993723dc1ba8d0587b0d09214523186607164a24097afb4c9f83"
   },
@@ -741,6 +741,12 @@
           "primaryKey": false
         },
         {
+          "name": "personal",
+          "type": "text",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
           "name": "created_at",
           "type": "integer",
           "nullable": false,
@@ -783,11 +789,12 @@
       ],
       "indexes": [
         {
-          "name": "cart_items_sku_uq",
+          "name": "cart_items_line_uq",
           "unique": true,
           "columns": [
             "cart_id",
-            "sku_id"
+            "sku_id",
+            "personal"
           ]
         },
         {
@@ -1441,6 +1448,18 @@
         },
         {
           "name": "image",
+          "type": "text",
+          "nullable": true,
+          "primaryKey": false
+        },
+        {
+          "name": "personal",
+          "type": "text",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "print",
           "type": "text",
           "nullable": true,
           "primaryKey": false
@@ -2631,7 +2650,7 @@
       "intercepted": false
     },
     {
-      "file": "src/app/(app)/(top-level)/cart/page.tsx",
+      "file": "src/app/(app)/(detail)/cart/page.tsx",
       "path": "/cart",
       "intercepted": false
     },
@@ -2643,6 +2662,11 @@
     {
       "file": "src/app/(app)/checkout/result/page.tsx",
       "path": "/checkout/result",
+      "intercepted": false
+    },
+    {
+      "file": "src/app/(app)/(top-level)/label/page.tsx",
+      "path": "/label",
       "intercepted": false
     },
     {

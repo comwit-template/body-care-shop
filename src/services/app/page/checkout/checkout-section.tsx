@@ -12,6 +12,7 @@ import { Input } from "@/lib/components/ui/input";
 import { formatMoney, addressSchema } from "@/lib/commerce";
 import { toast } from "@/lib/components/ui/toast";
 import { newRequestKey } from "@/lib/commerce-state";
+import { LabelAgreement } from "./label-agreement";
 import { OrderLines } from "./order-lines";
 
 export function CheckoutSection() {
@@ -96,9 +97,10 @@ export function CheckoutSection() {
               if (request.current.payload !== payload)
                 request.current = { payload, key: newRequestKey() };
               const prepared = await actions.prepare({
-                items: items.map(({ skuId, quantity }) => ({
+                items: items.map(({ skuId, quantity, personal }) => ({
                   skuId,
                   quantity,
+                  personal,
                 })),
                 expectedTotal: total,
                 address: result.data,
@@ -162,6 +164,7 @@ export function CheckoutSection() {
               onReady={setSession}
             />
             {error && <p role="alert">{error}</p>}
+            <LabelAgreement items={items} />
             <Button
               className="w-full"
               size="lg"

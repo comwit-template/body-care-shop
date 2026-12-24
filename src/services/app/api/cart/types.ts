@@ -3,5 +3,9 @@ import type { PageRequest, Pageable } from "@/server/repository/types";
 export type * from "@/lib/commerce";
 export interface CartAPI {
   find(): Promise<Types.CartView>;
-  setQuantity(skuId: string, quantity: number): Promise<void>;
+  setQuantity(
+    skuId: string,
+    quantity: number,
+    personal?: Types.Personal | null,
+  ): Promise<void>;
 }

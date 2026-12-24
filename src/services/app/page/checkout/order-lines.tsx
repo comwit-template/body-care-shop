@@ -1,5 +1,6 @@
 "use client";
 import { formatMoney, type CartView } from "@/lib/commerce";
+import { LineChoices, LinePhoto } from "@/services/app/_components/line-item";
 
 /** 주문서의 상품과 배송비. 실제 주문서와 견본 주문서가 함께 쓴다. */
 export function OrderLines({
@@ -7,24 +8,22 @@ export function OrderLines({
   shippingFee,
 }: Pick<CartView, "items" | "shippingFee">) {
   return (
-    <>
+    <ul className="shop-cart-list">
       {items.map((line) => (
-        <div
-          key={line.skuId}
-          className="flex items-center justify-between gap-3 border-t border-border pt-4"
-        >
-          <span>
-            {line.name}
-            <small className="block text-muted-foreground">
-              {line.optionLabel} × {line.quantity}
-            </small>
-          </span>
-          <b>{formatMoney(line.unitPrice * line.quantity)}</b>
-        </div>
+        <li key={line.key}>
+          <LinePhoto line={line} />
+          <div>
+            <h2>{line.name}</h2>
+            <LineChoices line={line} />
+            <p>{line.quantity}개</p>
+          </div>
+          <strong>{formatMoney(line.unitPrice * line.quantity)}</strong>
+        </li>
       ))}
-      <div className="flex items-center justify-between gap-3 border-t border-border pt-4">
-        배송비<b>{formatMoney(shippingFee)}</b>
-      </div>
-    </>
+      <li>
+        <div>배송비</div>
+        <strong>{shippingFee ? formatMoney(shippingFee) : "무료"}</strong>
+      </li>
+    </ul>
   );
 }

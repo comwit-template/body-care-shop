@@ -35,15 +35,16 @@ Run only the missing steps. Never print environment values.
    placeholder. If the shop is already live, change it in the admin instead of the
    sample files and skip to what is missing.
 2. **Ask for the blanks once.** One message with everything you still need: the blank
-   lines, legal details for the footer (대표, 사업자등록번호, 통신판매업 번호), a logo and
-   product photos if they have any, and the admin login ID and password (step 9). Do not
+   lines, legal details for the footer (대표, 사업자등록번호, 통신판매업 번호), 전성분, 사용기한, 만든 곳 and 화장품책임판매업자 of each product as the
+   owner has confirmed them, the return rule for engraved items, a logo and photos (products
+   straight from the front with a BLANK label, hands, textures) if they have any, and the admin login ID and password (step 9). Do not
    ask again for what was given. If the owner says to decide or leaves something open,
    keep the sample there and list it at the end. Keep working on what is already known.
 3. **Fit the shop to the business.** Change every place in the table below, then open the
-   home, the product list, one product, the cart and the order sheet at 1440px and 390px.
+   home, the product list, one product, `/label`, the cart and the order sheet at
+   1440px and 390px. `grep -rni "palmful\|팜풀" src docs/brand` must find nothing but
+   comments and font names.
    No sample name, product or placeholder may remain where the owner gave a real one.
-   While `shop-setup` is still installed and the owner asked for a look, shape the
-   screens with that skill first and return here.
 4. **Say what will happen.** A database and a public photo storage will be created, the
    shop copied in, and the site switched to the real shop at the end. The setup message or
    a request to connect is the approval for the remaining steps, migration included: go
@@ -78,14 +79,23 @@ certifications, origins or ingredients; leave out what is unknown and list it at
 
 | What | Where |
 | --- | --- |
-| Name, one-line intro, contact, address, opening hours, business numbers | `src/lib/shop-info.ts`. Header, footer, app name and tab titles follow it. |
-| Categories, products, options, prices, detail pages, banners, home sections | `src/lib/sample-shop/items.ts`. Replace the sample products; do not mix them with real ones. A banner's `color` matches the edge of its photo. |
+| Name, one-line intro, contact, address, opening hours, business numbers | `src/lib/shop-info.ts`. The wordmark, footer, app name, tab titles and share text follow it. |
+| Products, scents, sizes, prices, stock | `items` in `src/lib/sample-shop/items.ts`. Replace the sample products; do not mix them with real ones. A sold-out option goes in `soldOut`, a price per option in `prices`. |
+| Text on the labels | `print` of each product: `title` (scent), `line` (kind). The brand on the label is `wordmark` in `shop-info.ts`. |
+| Where a label sits in a photo | `at: [left, top, width, height]` in percent of the photo, `bend` 40–55 for a round bottle, `turn` for a tilted one. Open the page and compare the text with the paper label at 1440px. The admin shows the same box over the photo. |
+| Engraving: letter limit, wraps, wrap prices, photos | `labelling` in `items.ts`. `option` must be the same word as the size option. One photo per size and wrap. `engrave` turns it on for a product. |
+| Return rule for engraved items | `labelReturn` in `src/lib/ui-text.ts`. Ask the owner; it is shown before ordering. |
+| Ingredients, expiry, maker, 책임판매업자 | `cosmetic()` in `items.ts`. `TO_CONFIRM` stays until the owner has confirmed the value. Never write that a cosmetic treats, heals, kills germs or regenerates skin. |
+| Scent notes | `scent()` in `items.ts`, only as the owner describes them |
+| Categories | `categories` in `items.ts` |
+| Large banner, textures, bathroom pictures, home sections | `banners`, `closeups`, `looks`, `sections` in `items.ts`. They point at product ids, so change them with the products. The first section overlaps the banner; four products look best. |
 | Shipping fee and free-shipping threshold | `SHIPPING_FEE` and `FREE_SHIPPING_FROM` in `src/lib/sample-shop/visitor.ts` now, the two `SHOP_` settings in step 8 once live |
-| Page titles and words such as 상품 | `storefrontText` in `src/lib/ui-text.ts`, bottom tab names in `src/services/app/page/layout/app-tabs.ts` |
-| Colors | The project theme `:root` at the top of `src/app/globals.css` (`--brand`, `--brand-strong`), `themeColor` in `src/lib/pwa/config.ts`. Keep text contrast at 4.5:1 or more. |
-| Photos | `public/sample/`. Use the owner's photos and set the size of any that is not square in `pictureSizes`. Without photos, keep the sample ones that still fit and give the owner the list of what to replace. |
+| Dispatch day | A line in `cosmetic()`, only when the owner gave it |
+| Menu, page titles and words such as 라벨 새기기, 욕실에서 | `storefrontText` in `src/lib/ui-text.ts`, bottom tabs in `src/services/app/page/layout/app-tabs.ts`, `title` in `src/lib/seo/site-config.ts` |
+| Colors | "Palmful 테마" `:root` in `src/app/globals.css` (`--lemon` is the background of the banner photos, `--silver` of the product photos, `--ink`, `--brand`), `backgroundColor` and `themeColor` in `src/lib/pwa/config.ts`. When the photos change, take both backgrounds from the new photos. Keep text contrast at 4.5:1 or more. |
+| Photos | `public/sample/`. Products 4:5 with a 560px `-s.webp` and a blank label, `hand-*` 5:2 banners with a 4:5 `-m`, `label-*` 4:5 per size and wrap, `use-*` 4:5, `texture-*` 1:1, `bath-*`. `pictureSize` in `items.ts` holds the sizes. Without photos, keep the sample ones that still fit and give the owner the list of what to replace. |
 | Favicon and app icon | `pnpm brand:icons <square picture>` |
-| Share image, sitemap, search listing | The `seo-optimize` skill |
+| Share image | Edit `docs/brand/og.html`, open it at 1200×630 and save the screenshot as `public/og.png` |
 
 Tests and stories read the sample, so they follow these changes. If one fails after the
 change, the sample broke a rule (a link to a missing product, a missing photo, a swatch
@@ -105,7 +115,9 @@ without its option); fix the sample, not the test.
 - What still uses the sample: photos, texts and details the owner did not give.
 - The live shop looks like the one just checked. Give the full admin address and say where things are:
   상품과 SKU → 수정 for photos, options, prices and 상세페이지; 상품과 SKU → 카테고리 관리 for
-  category names and photos; 재고 for stock; 연결 설정 for banners and home sections.
+  category names and photos; 재고 for stock; 연결 설정 for banners, textures, bathroom
+  pictures and home sections. Label text, wraps and their photos: 상품 수정 → 상세페이지 → 첫 사진의 라벨,
+  라벨 새기기. The engraved text of an order is in 주문과 배송 → 상세 보기.
 - Whatever is still a sample (prices, facts, stock, business details) must be replaced
   before selling. Each detail page says so at the bottom until the owner clears
   "맨 아래 안내".

@@ -26,10 +26,19 @@ import {
   shipments,
   skus,
 } from "@/server/db/schema";
-import type { CheckoutInput, ListFilter, ShipmentInput } from "@/lib/commerce";
+import {
+  checkPersonal,
+  linePhoto,
+  personalKey,
+  productDetailSchema,
+  type CheckoutInput,
+  type ListFilter,
+  type ShipmentInput,
+} from "@/lib/commerce";
 import {
   audit,
   ensure,
+  guard,
   offset,
   paginate,
   shopSettings,
@@ -141,35 +150,34 @@ export async function create(
           oldItems.length === input.items.length &&
           oldItems.every((i) =>
             input.items.some(
-              (n) => n.skuId === i.skuId && n.quantity === i.quantity,
+              (n) =>
+                n.skuId === i.skuId &&
+                n.quantity === i.quantity &&
+                personalKey(n.personal) === i.personal,
             ),
           ),
         "다른 주문에 사용된 요청키입니다.",
       );
       return old;
     }
+    const wanted = new Map<string, number>();
+    for (const { skuId, quantity } of input.items)
+      wanted.set(skuId, (wanted.get(skuId) ?? 0) + quantity);
     const rows = await tx
       .select({ sku: skus, product: products })
       .from(skus)
       .innerJoin(products, eq(products.id, skus.productId))
       .where(
         and(
-          inArray(
-            skus.id,
-            input.items.map((i) => i.skuId),
-          ),
+          inArray(skus.id, [...wanted.keys()]),
           isNull(skus.deletedAt),
           eq(skus.active, true),
           isNull(products.deletedAt),
           eq(products.status, "active"),
         ),
       );
-    ensure(
-      rows.length === input.items.length,
-      "판매 중인 SKU만 주문할 수 있습니다.",
-    );
-    let subtotal = 0;
-    for (const item of input.items) {
+    ensure(rows.length === wanted.size, "판매 중인 SKU만 주문할 수 있습니다.");
+    const lines = input.items.map((item) => {
       const row = rows.find((r) => r.sku.id === item.skuId)!;
       ensure(
         Number.isInteger(item.quantity) &&
@@ -177,8 +185,26 @@ export async function create(
           item.quantity <= 99,
         "주문 수량을 확인해주세요.",
       );
-      subtotal += row.sku.price * item.quantity;
-    }
+      const detail = productDetailSchema.parse(JSON.parse(row.product.detail));
+      const { personal, extra } = guard(() =>
+        checkPersonal(detail, item.personal),
+      );
+      return {
+        ...row,
+        ...linePhoto(
+          { images: JSON.parse(row.product.images), detail },
+          JSON.parse(row.sku.options),
+          personal,
+        ),
+        personal,
+        quantity: item.quantity,
+        unitPrice: row.sku.price + extra,
+      };
+    });
+    const subtotal = lines.reduce(
+      (sum, line) => sum + line.unitPrice * line.quantity,
+      0,
+    );
     ensure(
       Number.isSafeInteger(subtotal) &&
         subtotal > 0 &&
@@ -213,43 +239,46 @@ export async function create(
       ...stamp(),
     };
     add(tx.insert(orders).values(order));
-    for (const item of input.items) {
-      const row = rows.find((r) => r.sku.id === item.skuId)!;
-      add(
-        tx
-          .update(skus)
-          .set({
-            reserved: sql`${skus.reserved} + ${item.quantity}`,
-            ...updated(),
-          })
-          .where(eq(skus.id, item.skuId)),
-      );
-      ensure(
-        row.sku.onHand - row.sku.reserved >= item.quantity,
-        `${row.product.name}의 재고가 부족합니다.`,
-        "OUT_OF_STOCK",
-      );
-      const images: unknown[] = JSON.parse(row.product.images);
+    for (const line of lines)
       add(
         tx.insert(orderItems).values({
           id: uuid(),
           orderId: id,
-          skuId: item.skuId,
-          productName: row.product.name,
-          skuCode: row.sku.code,
-          options: row.sku.options,
-          unitPrice: row.sku.price,
-          quantity: item.quantity,
-          image: images[0] ? JSON.stringify(images[0]) : null,
+          skuId: line.sku.id,
+          productName: line.product.name,
+          skuCode: line.sku.code,
+          options: line.sku.options,
+          unitPrice: line.unitPrice,
+          quantity: line.quantity,
+          image: line.image && JSON.stringify(line.image),
+          personal: personalKey(line.personal),
+          print: line.print && JSON.stringify(line.print),
           ...stamp(),
         }),
+      );
+    // 재고는 라벨 글이나 포장이 달라도 SKU 하나로 모아 잡는다.
+    for (const [skuId, quantity] of wanted) {
+      const row = rows.find((r) => r.sku.id === skuId)!;
+      ensure(
+        row.sku.onHand - row.sku.reserved >= quantity,
+        `${row.product.name}의 재고가 부족합니다.`,
+        "OUT_OF_STOCK",
+      );
+      add(
+        tx
+          .update(skus)
+          .set({
+            reserved: sql`${skus.reserved} + ${quantity}`,
+            ...updated(),
+          })
+          .where(eq(skus.id, skuId)),
       );
       add(
         tx.insert(inventoryReservations).values({
           id: uuid(),
           orderId: id,
-          skuId: item.skuId,
-          quantity: item.quantity,
+          skuId,
+          quantity,
           expiresAt,
           ...stamp(),
         }),

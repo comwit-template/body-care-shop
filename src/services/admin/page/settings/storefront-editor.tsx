@@ -14,7 +14,10 @@ import {
   AdminPage,
   AdminSection,
   ImageField,
+  MarkEditor,
+  newMark,
 } from "@/services/admin/_components";
+import { PhotoCardsEditor } from "./photo-cards-editor";
 
 export function StorefrontEditor() {
   const state = useStorefront((s) => ({
@@ -98,7 +101,7 @@ function Editor({ initial }: { initial: StorefrontInput }) {
         <fieldset disabled={settings.busy || media.busy} className="space-y-6">
           <ImageField
             label="배너 이미지 추가"
-            helperText="최대 12장. 업로드 후 설명·연결 주소를 입력하고 노출을 켜주세요."
+            helperText="가로 5:2 사진. 아래쪽은 상품 줄이 덮으니 비워 두세요. 최대 12장이고 네 장이 보기 좋습니다. 업로드 후 설명·연결 주소를 입력하고 노출을 켜주세요."
             disabled={draft.banners.length >= 12}
             onImage={(image) =>
               setDraft((old) => ({
@@ -122,6 +125,35 @@ function Editor({ initial }: { initial: StorefrontInput }) {
                 alt={banner.alt}
                 className="max-h-48 w-full object-contain"
               />
+              <div className="flex items-end gap-3">
+                {banner.mobileImage && (
+                  <img
+                    src={banner.mobileImage.thumb ?? banner.mobileImage.url}
+                    width={banner.mobileImage.width}
+                    height={banner.mobileImage.height}
+                    alt={`배너 ${index + 1} 휴대폰 사진`}
+                    className="h-28 w-auto"
+                  />
+                )}
+                <ImageField
+                  label="휴대폰 사진"
+                  helperText="4:5 세로 사진입니다. 비우면 위 사진을 잘라 씁니다."
+                  onImage={(mobileImage) =>
+                    updateBanner(index, { mobileImage })
+                  }
+                />
+                {banner.mobileImage && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() =>
+                      updateBanner(index, { mobileImage: undefined })
+                    }
+                  >
+                    휴대폰 사진 제거
+                  </Button>
+                )}
+              </div>
               <TextField label={`배너 ${index + 1} 설명`} required>
                 <Input
                   value={banner.alt}
@@ -131,8 +163,8 @@ function Editor({ initial }: { initial: StorefrontInput }) {
                 />
               </TextField>
               <TextField
-                label="제목"
-                helperText="비우면 사진만 나옵니다. 글자가 들어간 사진이면 비워두세요."
+                label="향 이름"
+                helperText="배너를 고르는 줄에 나옵니다. 비우면 상품 이름이 나옵니다."
               >
                 <Input
                   value={banner.title ?? ""}
@@ -142,7 +174,10 @@ function Editor({ initial }: { initial: StorefrontInput }) {
                   }
                 />
               </TextField>
-              <TextField label="짧은 설명">
+              <TextField
+                label="큰 문구"
+                helperText="사진 왼쪽에 크게 놓입니다. 비우면 향 이름이 나옵니다."
+              >
                 <Input
                   value={banner.text ?? ""}
                   maxLength={120}
@@ -151,6 +186,66 @@ function Editor({ initial }: { initial: StorefrontInput }) {
                   }
                 />
               </TextField>
+              {banner.engraved ? (
+                <div className="space-y-4">
+                  <TextField
+                    label="사진 속 라벨에 새길 글"
+                    helperText="연결한 상품의 라벨 이름과 함께 찍혀 보입니다."
+                  >
+                    <Input
+                      value={banner.engraved.text}
+                      maxLength={24}
+                      onChange={(event) =>
+                        updateBanner(index, {
+                          engraved: {
+                            ...banner.engraved!,
+                            text: event.target.value,
+                          },
+                        })
+                      }
+                    />
+                  </TextField>
+                  <MarkEditor
+                    image={banner.image}
+                    mark={banner.engraved.mark}
+                    onChange={(mark) =>
+                      updateBanner(index, {
+                        engraved: { ...banner.engraved!, mark },
+                      })
+                    }
+                  />
+                  {banner.mobileImage && (
+                    <MarkEditor
+                      image={banner.mobileImage}
+                      mark={banner.engraved.mobileMark ?? newMark()}
+                      onChange={(mobileMark) =>
+                        updateBanner(index, {
+                          engraved: { ...banner.engraved!, mobileMark },
+                        })
+                      }
+                    />
+                  )}
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => updateBanner(index, { engraved: undefined })}
+                  >
+                    라벨 글 빼기
+                  </Button>
+                </div>
+              ) : (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    updateBanner(index, {
+                      engraved: { text: "", mark: newMark() },
+                    })
+                  }
+                >
+                  사진 속 라벨에 글 넣기
+                </Button>
+              )}
               <TextField label="바탕색">
                 <Input
                   bare
@@ -162,7 +257,11 @@ function Editor({ initial }: { initial: StorefrontInput }) {
                   }
                 />
               </TextField>
-              <TextField label="연결 주소" required>
+              <TextField
+                label="연결 주소"
+                helperText="상품은 /products/상품아이디, 라벨 새기기는 /label?product=상품아이디"
+                required
+              >
                 <Input
                   value={banner.href}
                   onChange={(event) =>
@@ -248,7 +347,9 @@ function Editor({ initial }: { initial: StorefrontInput }) {
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => updateCollection(index, { image: undefined })}
+                    onClick={() =>
+                      updateCollection(index, { image: undefined })
+                    }
                   >
                     사진 제거
                   </Button>
@@ -300,9 +401,7 @@ function Editor({ initial }: { initial: StorefrontInput }) {
                 </Button>
                 <Button
                   variant="outline"
-                  onClick={() =>
-                    updateCollection(index, { productIds: [] })
-                  }
+                  onClick={() => updateCollection(index, { productIds: [] })}
                 >
                   선택 초기화
                 </Button>
@@ -368,6 +467,10 @@ function Editor({ initial }: { initial: StorefrontInput }) {
               />
             </section>
           )}
+          <PhotoCardsEditor
+            draft={draft}
+            onChange={(patch) => setDraft((old) => ({ ...old, ...patch }))}
+          />
           <Button onClick={() => void settings.actions.save(draft)}>
             홈 콘텐츠 저장
           </Button>

@@ -117,6 +117,8 @@ export const order: OrderView = {
       refundedQuantity: 0,
       refundableQuantity: 2,
       image: null,
+      print: null,
+      personal: null,
     },
   ],
   payment,
@@ -170,11 +172,22 @@ export const sampleStore = {
   })),
   categories: sampleData.categories,
   storefront: {
-    banners: sampleData.home.banners,
-    collections: sampleData.home.collections.map(({ products, ...section }) => ({
-      ...section,
+    banners: sampleData.home.banners.map(
+      ({ product: _product, ...banner }) => banner,
+    ),
+    closeups: sampleData.home.closeups,
+    looks: sampleData.home.looks.map(({ products, title, image }, index) => ({
+      title,
+      image,
       productIds: products.map((item) => item.id),
+      labels: sampleData.lookLabels[index],
     })),
+    collections: sampleData.home.collections.map(
+      ({ products, ...section }) => ({
+        ...section,
+        productIds: products.map((item) => item.id),
+      }),
+    ),
   },
   cart: {},
 };

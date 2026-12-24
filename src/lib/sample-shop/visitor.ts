@@ -1,4 +1,13 @@
-import { formatMoney, type CartView, type OrderView } from "@/lib/commerce";
+import {
+  checkPersonal,
+  formatMoney,
+  lineKey,
+  linePhoto,
+  personalKey,
+  type CartView,
+  type OrderView,
+  type Personal,
+} from "@/lib/commerce";
 import type { CartAPI } from "@/services/app/api/cart";
 import type { CustomerOrdersAPI } from "@/services/app/api/orders";
 import type { UserAPI } from "@/services/app/api/user";
@@ -22,35 +31,51 @@ export const sampleUser: UserAPI = {
   }),
 };
 
-const quantities = () => read<Record<string, number>>(CART, {});
+type Line = { skuId: string; quantity: number; personal: Personal | null };
+const savedLines = () => {
+  const lines = read<Line[]>(CART, []);
+  return Array.isArray(lines) ? lines : [];
+};
+const findSku = (skuId: string) => {
+  for (const product of sampleData.products)
+    for (const sku of product.skus)
+      if (sku.id === skuId) return { product, sku };
+};
 
 export const sampleCart: CartAPI = {
   async find(): Promise<CartView> {
-    const saved = quantities();
-    const items: CartView["items"] = sampleData.products.flatMap((product) =>
-      product.skus
-        .filter((sku) => saved[sku.id] > 0)
-        .map((sku) => ({
-          skuId: sku.id,
-          productId: product.id,
-          image:
-            product.images.find(
-              (image) =>
-                image.url ===
-                product.detail.swatches.find((swatch) =>
-                  sku.options.some((option) => option.value === swatch.value),
-                )?.image,
-            ) ??
-            product.images[0] ??
-            null,
-          name: product.name,
-          optionLabel: sku.optionLabel,
-          quantity: saved[sku.id],
-          available: sku.available,
-          unitPrice: sku.price,
-          priceLabel: sku.priceLabel,
-          purchasable: sku.available >= saved[sku.id],
-        })),
+    const lines = savedLines();
+    const items: CartView["items"] = lines.flatMap(
+      ({ skuId, quantity, personal }) => {
+        const found = findSku(skuId);
+        if (!found) return [];
+        const { product, sku } = found;
+        let extra = 0;
+        try {
+          extra = checkPersonal(product.detail, personal).extra;
+        } catch {
+          return [];
+        }
+        const wanted = lines
+          .filter((line) => line.skuId === skuId)
+          .reduce((sum, line) => sum + line.quantity, 0);
+        return [
+          {
+            key: lineKey(skuId, personal),
+            skuId,
+            productId: product.id,
+            ...linePhoto(product, sku.options, personal),
+            personal,
+            name: product.name,
+            optionLabel: sku.optionLabel,
+            quantity,
+            available: sku.available,
+            unitPrice: sku.price + extra,
+            priceLabel: formatMoney(sku.price + extra),
+            purchasable: sku.available >= wanted,
+          },
+        ];
+      },
     );
     const subtotal = items.reduce(
       (sum, line) => sum + line.unitPrice * line.quantity,
@@ -67,16 +92,29 @@ export const sampleCart: CartAPI = {
       totalLabel: formatMoney(total),
     };
   },
-  async setQuantity(skuId, quantity) {
-    const sku = sampleData.products
-      .flatMap((product) => product.skus)
-      .find((entry) => entry.id === skuId);
-    if (!sku || !Number.isInteger(quantity) || quantity < 0)
+  async setQuantity(skuId, quantity, wanted = null) {
+    const found = findSku(skuId);
+    if (!found || !Number.isInteger(quantity) || quantity < 0)
       throw new Error("수량을 확인해 주세요.");
-    if (quantity > sku.available)
+    const { product, sku } = found;
+    const { personal } = checkPersonal(product.detail, wanted);
+    const lines = savedLines();
+    const same = (line: Line) =>
+      line.skuId === skuId &&
+      personalKey(line.personal) === personalKey(personal);
+    const others = lines
+      .filter((line) => line.skuId === skuId && !same(line))
+      .reduce((sum, line) => sum + line.quantity, 0);
+    if (quantity + others > sku.available)
       throw new Error(`한 번에 ${sku.available}개까지 담을 수 있어요.`);
-    const { [skuId]: _previous, ...rest } = quantities();
-    write(CART, quantity ? { ...rest, [skuId]: quantity } : rest);
+    const next = { skuId, quantity, personal };
+    write(
+      CART,
+      (lines.some(same)
+        ? lines.map((line) => (same(line) ? next : line))
+        : [...lines, next]
+      ).filter((line) => line.quantity > 0),
+    );
   },
 };
 
@@ -142,7 +180,7 @@ export const sampleOrders: CustomerOrdersAPI & {
         memo: "",
       },
       items: cart.items.map((line) => ({
-        id: line.skuId,
+        id: line.key,
         skuId: line.skuId,
         name: line.name,
         skuCode: line.skuId,
@@ -153,6 +191,8 @@ export const sampleOrders: CustomerOrdersAPI & {
         refundedQuantity: 0,
         refundableQuantity: 0,
         image: line.image,
+        print: line.print,
+        personal: line.personal,
       })),
       payment: null,
       refunds: [],
@@ -160,7 +200,7 @@ export const sampleOrders: CustomerOrdersAPI & {
       history: [],
     };
     write(ORDERS, [order, ...savedOrders()].slice(0, 10));
-    write(CART, {});
+    write(CART, []);
     return id;
   },
 };

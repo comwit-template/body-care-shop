@@ -1,9 +1,12 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { keepPreviousKey } from "@/lib/state";
 import { useCatalog } from "@/services/app/state/catalog";
 import { useMobile } from "@comwit/ui";
+import { linePhoto, mainSku, type SkuView } from "@/lib/commerce";
+import { LabelTool } from "@/services/app/_components/label-tool";
+import { Gallery } from "./gallery";
 import { Purchase } from "./purchase";
 import { Story } from "./story";
 import { ProductNotFound } from "./not-found";
@@ -31,9 +34,8 @@ export default function ProductDetail({
     detail: state.detail.suspend(productId ?? keepPreviousKey),
     actions: state.actions,
   }));
-  const gallery = useRef<HTMLDivElement>(null);
-  // 옵션을 고르면 관리자에서 연결한 사진을 맨 앞에 둔다.
-  const [chosen, setChosen] = useState<string>();
+  // 고른 옵션의 라벨 글과 관리자에서 연결한 사진을 맨 앞에 둔다.
+  const [chosen, setChosen] = useState<SkuView>();
   const product = catalog.detail.data;
   if (productId == null && !product && !catalog.detail.isSuccess) return null;
 
@@ -48,19 +50,18 @@ export default function ProductDetail({
       key={product.id}
       product={product}
       mobile={isMobile}
-      onSelect={(sku) => {
-        const photo = product.detail.swatches.find(
-          ({ value, image }) =>
-            image && sku.options.some((option) => option.value === value),
-        )?.image;
-        if (!photo) return;
-        setChosen(photo);
-        gallery.current?.scrollTo({ left: 0 });
-      }}
+      onSelect={setChosen}
     />
   );
-  const images = product.images.toSorted(
-    (a, b) => Number(b.url === chosen) - Number(a.url === chosen),
+  // 고르지 않은 옵션의 사진은 뺀다.
+  const swatches = product.detail.swatches.flatMap(({ image }) => image ?? []);
+  const { image: front, print } = linePhoto(
+    product,
+    (chosen ?? mainSku(product))?.options ?? [],
+    null,
+  );
+  const rest = product.images.filter(
+    ({ url }) => url !== front?.url && !swatches.includes(url),
   );
   return (
     <main
@@ -68,24 +69,16 @@ export default function ProductDetail({
       className="shop-detail"
       data-mobile={isMobile || undefined}
     >
-      <div className="shop-gallery" ref={gallery}>
-        {images.map((image, index) => (
-          <img
-            key={image.url}
-            src={image.url}
-            width={image.width}
-            height={image.height}
-            alt={`${product.name} ${index + 1}`}
-            loading={index === 0 ? "eager" : "lazy"}
-          />
-        ))}
-      </div>
+      <Gallery name={product.name} front={front} print={print} rest={rest} />
       <section className="shop-product-info">
-        <h1>{product.name}</h1>
-        <p className="shop-price">{product.priceLabel}</p>
-        <p className="shop-description">{product.description}</p>
-        {!isMobile && purchase}
+        <div>
+          <h1>{product.name}</h1>
+          <p className="shop-price">{product.priceLabel}</p>
+          <p className="shop-description">{product.description}</p>
+          {!isMobile && purchase}
+        </div>
       </section>
+      {product.detail.label && <LabelTool products={[product]} />}
       <Story detail={product.detail} />
       {isMobile && purchase}
     </main>

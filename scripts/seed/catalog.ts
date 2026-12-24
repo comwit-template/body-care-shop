@@ -15,9 +15,15 @@ export function samplePhotos(): Record<string, string> {
     ...products.flatMap(({ images, detail }) => [
       ...images,
       ...detail.scenes.map((scene) => scene.image),
+      ...(detail.label?.views ?? []).map((view) => view.image),
     ]),
     ...categories.flatMap((category) => category.image ?? []),
-    ...home.banners.map((banner) => banner.image),
+    ...home.banners.flatMap((banner) => [
+      banner.image,
+      ...(banner.mobileImage ? [banner.mobileImage] : []),
+    ]),
+    ...home.closeups.map((closeup) => closeup.image),
+    ...home.looks.map((look) => look.image),
     ...home.collections.flatMap((section) => section.image ?? []),
   ];
   return Object.fromEntries(images.map(({ url }) => [url, "public" + url]));
@@ -28,7 +34,7 @@ export function samplePhotos(): Record<string, string> {
  * 이미 있는 카테고리와 상품, 저장한 홈 진열은 덮지 않는다.
  */
 export async function seedCatalog(photos: Record<string, ImageAsset>) {
-  const { categories, products, home } = sampleData;
+  const { categories, products, home, lookLabels } = sampleData;
   const uploaded = (image: ImageAsset) => photos[image.url];
 
   const categoryIds = new Map(
@@ -72,6 +78,13 @@ export async function seedCatalog(photos: Record<string, ImageAsset>) {
               ...scene,
               image: uploaded(scene.image),
             })),
+            label: detail.label && {
+              ...detail.label,
+              views: detail.label.views.map((view) => ({
+                ...view,
+                image: uploaded(view.image),
+              })),
+            },
             swatches: detail.swatches.map(({ image, ...swatch }) => ({
               ...swatch,
               ...(image ? { image: photos[image].url } : {}),
@@ -109,26 +122,44 @@ export async function seedCatalog(photos: Record<string, ImageAsset>) {
   }
 
   const homeKept = Boolean(await storefrontRepository.find());
+  // 견본 주소의 카테고리와 상품은 slug 이므로 저장된 id 로 바꾼다.
+  const link = (href: string) =>
+    href
+      .replace(/(?<=\?category=).+$/, (slug) => categoryIds.get(slug) ?? slug)
+      .replace(
+        /(?<=^\/(?:products\/|label\?product=)).+$/,
+        (slug) => productIds.get(slug) ?? slug,
+      );
+  const saved = (products: { slug: string }[]) =>
+    products.flatMap((product) => productIds.get(product.slug) ?? []);
   if (!homeKept)
     await storefrontRepository.save({
-      banners: home.banners.map((banner) => ({
+      banners: home.banners.map(({ product: _product, ...banner }) => ({
         ...banner,
         image: uploaded(banner.image),
-        // 견본 주소의 카테고리와 상품은 slug 이므로 저장된 id 로 바꾼다.
-        href: banner.href
-          .replace(
-            /(?<=\?category=).+$/,
-            (slug) => categoryIds.get(slug) ?? slug,
-          )
-          .replace(
-            /(?<=^\/products\/).+$/,
-            (slug) => productIds.get(slug) ?? slug,
-          ),
+        ...(banner.mobileImage
+          ? { mobileImage: uploaded(banner.mobileImage) }
+          : {}),
+        href: link(banner.href),
+      })),
+      closeups: home.closeups.map((closeup) => ({
+        ...closeup,
+        image: uploaded(closeup.image),
+        href: link(closeup.href),
+      })),
+      looks: home.looks.map(({ title, image, products }, index) => ({
+        title,
+        image: uploaded(image),
+        productIds: saved(products),
+        labels: lookLabels[index].flatMap(({ productId, mark }) => {
+          const id = productIds.get(productId);
+          return id ? [{ productId: id, mark }] : [];
+        }),
       })),
       collections: home.collections.map(({ title, image, products }) => ({
         title,
         ...(image ? { image: uploaded(image) } : {}),
-        productIds: products.flatMap((p) => productIds.get(p.slug) ?? []),
+        productIds: saved(products),
       })),
     });
   return { added, homeKept };

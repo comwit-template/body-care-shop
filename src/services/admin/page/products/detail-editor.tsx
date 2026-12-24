@@ -7,6 +7,7 @@ import { Textarea } from "@/lib/components/ui/textarea";
 import { TextField } from "@/lib/components/ui/text-field";
 import type { ProductDetail, ProductInput } from "@/lib/commerce";
 import { ImageField } from "@/services/admin/_components";
+import { LabelEditor, PrintEditor } from "./label-editor";
 
 type Table = ProductDetail["table"];
 const tableToText = ({ columns, rows }: Table) =>
@@ -160,8 +161,7 @@ export function DetailEditor({
                 onClick={() =>
                   update({
                     swatches: replace(swatches, index, {
-                      image:
-                        swatch.image === image.url ? undefined : image.url,
+                      image: swatch.image === image.url ? undefined : image.url,
                     }),
                   })
                 }
@@ -206,7 +206,7 @@ export function DetailEditor({
           <div key={index} className="grid grid-cols-[1fr_2fr_auto] gap-3">
             <Input
               aria-label={`정보 ${index + 1} 이름`}
-              placeholder="소재"
+              placeholder="전성분"
               maxLength={30}
               value={fact.name}
               onChange={(event) =>
@@ -218,7 +218,7 @@ export function DetailEditor({
             />
             <Input
               aria-label={`정보 ${index + 1} 내용`}
-              placeholder="면 100%"
+              placeholder="정제수, 글리세린…"
               maxLength={200}
               value={fact.value}
               onChange={(event) =>
@@ -250,7 +250,7 @@ export function DetailEditor({
       <Group title="표">
         <TextField label="표 제목">
           <Input
-            placeholder="크기"
+            placeholder="향"
             maxLength={40}
             value={table.title}
             onChange={(event) =>
@@ -264,14 +264,24 @@ export function DetailEditor({
         >
           <Textarea
             rows={5}
-            placeholder={"구분, 가로, 세로\n작은 것, 20cm, 30cm"}
+            placeholder={"구분, 나는 향\n처음, 레몬 껍질"}
             value={tableText}
             onChange={(event) => {
               setTableText(event.target.value);
-              update({ table: { ...table, ...textToTable(event.target.value) } });
+              update({
+                table: { ...table, ...textToTable(event.target.value) },
+              });
             }}
           />
         </TextField>
+      </Group>
+
+      <Group title="첫 사진의 라벨">
+        <PrintEditor draft={draft} onChange={(print) => update({ print })} />
+      </Group>
+
+      <Group title="라벨 새기기">
+        <LabelEditor draft={draft} onChange={(label) => update({ label })} />
       </Group>
 
       <TextField label="맨 아래 안내" helperText="비우면 나오지 않습니다.">

@@ -1,5 +1,6 @@
 import type { ImageAsset } from "@/lib/image";
 import type { Address, SkuOption } from "./index";
+import type { LabelPrint, Personal } from "./label";
 import type { ProductDetail } from "./product-detail";
 export type SkuView = {
   id: string;
@@ -79,6 +80,8 @@ export type OrderView = OrderSummary & {
     refundedQuantity: number;
     refundableQuantity: number;
     image: ImageAsset | null;
+    print: LabelPrint | null;
+    personal: Personal | null;
   }[];
   payment: PaymentView | null;
   refunds: {
@@ -148,9 +151,13 @@ export type SettingsView = {
 };
 export type CartView = {
   items: {
+    /** 상품과 라벨 글, 포장까지 같은 한 줄. */
+    key: string;
     skuId: string;
     productId: string;
     image: ImageAsset | null;
+    print: LabelPrint | null;
+    personal: Personal | null;
     name: string;
     optionLabel: string;
     quantity: number;

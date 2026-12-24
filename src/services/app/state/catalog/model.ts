@@ -17,6 +17,7 @@ export const domain = model<DomainState>({
   }),
   filter: { search: "", status: "" },
   page: 1,
+  labelText: "",
   isSaving: false,
   error: null,
   // 상세는 자기 모델의 목록에서 seed 를 선언한다(state.ai.md → Detail seed). 목록 항목이 곧 상세(같은 presentProduct)라

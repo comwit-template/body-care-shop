@@ -390,12 +390,102 @@ describe("payment reconciliation and refunds", () => {
     await payments.queueWebhook("event-cart", data.paymentKey);
     await payments.receiveWebhook("event-cart", data.paymentKey);
     const left = (await cart.find(customer.id)).items;
+    expect(left.map((row) => [row.sku.code, row.item.quantity]).sort()).toEqual(
+      [
+        ["CAP", 1],
+        ["TEE-M", 1],
+      ],
+    );
+  });
+  it("keeps engraved lines apart, prices the wrap and reserves one stock", async () => {
+    const mark = { left: 30, top: 30, width: 30, height: 30, turn: 0, bend: 0 };
+    const tubeId = await catalog.save(
+      {
+        ...draft,
+        name: "Tube",
+        slug: "tube",
+        detail: {
+          ...emptyProductDetail(),
+          print: { mark, title: "lemon", line: "cream" },
+          label: {
+            max: 6,
+            wraps: [{ name: "Box", price: 3000 }],
+            views: [],
+          },
+        },
+        skus: [{ ...draft.skus[0], code: "TUBE" }],
+      },
+      "admin-test",
+    );
+    const tube = (await catalog.findById(tubeId)).skus[0].id;
+    await catalog.adjustStock(
+      { skuId: tube, quantity: 5, reason: "초기 입고", requestKey: uuid() },
+      "admin-test",
+    );
+    const gift = { text: " 지우  에게", wrap: "Box" };
+    await cart.setQuantity(customer.id, tube, 1);
+    await cart.setQuantity(customer.id, tube, 2, gift);
+    const saved = await cart.find(customer.id);
     expect(
-      left.map((row) => [row.sku.code, row.item.quantity]).sort(),
+      saved.items.map(({ item, unitPrice, personal }) => [
+        item.quantity,
+        unitPrice,
+        personal,
+      ]),
     ).toEqual([
-      ["CAP", 1],
-      ["TEE-M", 1],
+      [1, 10000, null],
+      [2, 13000, { text: "지우 에게", wrap: "Box" }],
     ]);
+    await expect(cart.setQuantity(customer.id, tube, 5, gift)).rejects.toThrow(
+      "재고보다",
+    );
+    await expect(
+      cart.setQuantity(customer.id, tube, 1, {
+        text: "일곱 글자예요",
+        wrap: "",
+      }),
+    ).rejects.toThrow("6자까지");
+    await expect(
+      cart.setQuantity(customer.id, tube, 1, { text: "", wrap: "Bag" }),
+    ).rejects.toThrow("포장");
+    await expect(
+      cart.setQuantity(customer.id, skuId, 1, { text: "지우", wrap: "" }),
+    ).rejects.toThrow("새길 수 없는");
+
+    const request = {
+      ...input(),
+      items: saved.items.map(({ item, personal }) => ({
+        skuId: item.skuId,
+        quantity: item.quantity,
+        personal,
+      })),
+      expectedTotal: saved.total,
+    };
+    const order = await orders.create(request, customer);
+    expect((await orders.create(request, customer)).id).toBe(order.id);
+    const { items } = await orders.findById(order.id);
+    expect(items.map((item) => item.unitPrice).toSorted()).toEqual([
+      10000, 13000,
+    ]);
+    expect(items.map((item) => item.personal).toSorted()).toEqual([
+      "",
+      JSON.stringify({ text: "지우 에게", wrap: "Box" }),
+    ]);
+    expect((await catalog.findById(tubeId)).skus[0].reserved).toBe(3);
+
+    const data = remote(order);
+    vi.spyOn(toss, "confirm").mockResolvedValue(data);
+    await cart.setQuantity(customer.id, tube, 0);
+    await payments.confirm(
+      {
+        orderId: order.number,
+        paymentKey: data.paymentKey,
+        amount: order.total,
+      },
+      customer.id,
+    );
+    expect((await cart.find(customer.id)).items).toHaveLength(0);
+    expect((await catalog.findById(tubeId)).skus[0].onHand).toBe(2);
   });
   it("empties the cart line when everything in it was paid", async () => {
     await cart.setQuantity(customer.id, skuId, 2);

@@ -8,15 +8,19 @@ import {
 } from "@/lib/commerce";
 import type { ImageAsset } from "@/lib/image";
 import { shopInfo } from "@/lib/shop-info";
-import type { StorefrontView } from "@/lib/storefront";
+import { printsOf, type StorefrontView } from "@/lib/storefront";
 import type { CatalogAPI } from "@/services/app/api/catalog";
 import type { StorefrontAPI } from "@/services/app/api/storefront";
 import {
   banners,
   categories as groups,
+  closeups,
   detailNotice,
+  hasThumb,
   items,
-  pictureSizes,
+  labelling,
+  looks,
+  pictureSize,
   sections,
   type SampleItem,
 } from "./items";
@@ -24,8 +28,15 @@ import {
 const STOCK = 20;
 const address = (file: string) => `/sample/${file}`;
 function picture(file: string): ImageAsset {
-  const [width, height] = pictureSizes[file] ?? [1000, 1000];
-  return { url: address(file), width, height };
+  const [width, height] = pictureSize(file);
+  return {
+    url: address(file),
+    width,
+    height,
+    ...(hasThumb(file)
+      ? { thumb: address(file.replace(".webp", "-s.webp")) }
+      : {}),
+  };
 }
 
 const categories: CategoryView[] = groups.map(({ id, name, image }) => ({
@@ -43,17 +54,41 @@ const combine = (options: SampleItem["options"] = []) =>
     [[]],
   );
 
+const markOf = ({
+  at: [left, top, width, height],
+  bend = 0,
+  turn = 0,
+}: {
+  at: [number, number, number, number];
+  bend?: number;
+  turn?: number;
+}) => ({ left, top, width, height, bend, turn });
+
+const label = {
+  max: labelling.max,
+  wraps: labelling.wraps,
+  views: labelling.views.map(({ option, wrap, image, ...mark }) => ({
+    option,
+    wrap,
+    image: picture(image),
+    mark: markOf(mark),
+  })),
+};
+
 const products: ProductView[] = items.map((item) => {
   const skus = combine(item.options).map((options, index) => {
     const key = options.map((option) => option.value).join("/");
+    const price =
+      options.flatMap(({ value }) => item.prices?.[value] ?? [])[0] ??
+      item.price;
     const available = item.soldOut?.includes(key) ? 0 : STOCK;
     return {
       id: `${item.id}-${index + 1}`,
       code: `${item.id}-${index + 1}`,
       options,
       optionLabel: formatOptions(options),
-      price: item.price,
-      priceLabel: formatMoney(item.price),
+      price,
+      priceLabel: formatMoney(price),
       onHand: available,
       reserved: 0,
       available,
@@ -80,6 +115,14 @@ const products: ProductView[] = items.map((item) => {
       })),
       facts: (item.facts ?? []).map(([name, value]) => ({ name, value })),
       table: item.table ?? { title: "", columns: [], rows: [] },
+      print: item.print
+        ? {
+            mark: markOf(item.print),
+            title: item.print.title,
+            line: item.print.line,
+          }
+        : null,
+      label: item.engrave ? label : null,
       notice: detailNotice,
     },
     skus,
@@ -88,32 +131,68 @@ const products: ProductView[] = items.map((item) => {
   };
 });
 const productById = new Map(products.map((product) => [product.id, product]));
+const pick = (ids: string[]) => ids.flatMap((id) => productById.get(id) ?? []);
+
+const lookLabels = (items: (typeof looks)[number]["items"]) =>
+  items.map(({ id, ...mark }) => ({ productId: id, mark: markOf(mark) }));
 
 const home: StorefrontView = {
   name: shopInfo.name,
   categories,
-  banners: banners.map(({ image, title, text, color, category, product }) => ({
+  banners: banners.map(
+    ({ image, mobileImage, title, text, color, product, engraved }) => {
+      const linked = productById.get(product);
+      return {
+        image: picture(image),
+        ...(mobileImage ? { mobileImage: picture(mobileImage) } : {}),
+        alt: title,
+        title,
+        text,
+        color,
+        href: engraved ? `/label?product=${product}` : `/products/${product}`,
+        enabled: true,
+        ...(engraved
+          ? {
+              engraved: {
+                text: engraved.text,
+                mark: markOf({ at: engraved.wide }),
+                mobileMark: markOf({ at: engraved.tall }),
+              },
+            }
+          : {}),
+        ...(linked ? { product: linked } : {}),
+      };
+    },
+  ),
+  closeups: closeups.map(({ image, title, product }) => ({
     image: picture(image),
-    alt: title,
     title,
-    text,
-    color,
-    href: category
-      ? `/products?category=${category}`
-      : product
-        ? `/products/${product}`
-        : "/products",
-    enabled: true,
+    href: `/products/${product}`,
   })),
+  looks: looks.map(({ image, title, items }) => {
+    const found = pick(items.map(({ id }) => id));
+    return {
+      image: picture(image),
+      title,
+      products: found,
+      prints: printsOf(lookLabels(items), found),
+    };
+  }),
   collections: sections.map(({ title, image, items }) => ({
     title,
     ...(image ? { image: picture(image) } : {}),
-    products: items.flatMap((id) => productById.get(id) ?? []),
+    products: pick(items),
   })),
 };
 
 /** 화면, 테스트, 스토리, `pnpm seed:catalog` 가 함께 쓰는 견본 내용. */
-export const sampleData = { products, categories, home };
+export const sampleData = {
+  products,
+  categories,
+  home,
+  /** 욕실 사진마다 적은 라벨 자리. DB 로 옮길 때 쓴다. */
+  lookLabels: looks.map(({ items }) => lookLabels(items)),
+};
 
 export const sampleStorefront: StorefrontAPI = {
   find: async () => structuredClone(home),

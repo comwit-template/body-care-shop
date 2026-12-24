@@ -6,6 +6,8 @@ const state = vi.hoisted(() => ({
   home: {
     name: "Shop",
     banners: [],
+    closeups: [],
+    looks: [],
     collections: [],
     categories: [],
   } as StorefrontView,
@@ -26,6 +28,8 @@ it("puts administrator banners before the real shopping content and omits the ba
         enabled: true,
       },
     ],
+    closeups: [],
+    looks: [],
     collections: [],
     categories: [
       {
@@ -39,7 +43,7 @@ it("puts administrator banners before the real shopping content and omits the ba
   const render = () =>
     renderToStaticMarkup(
       createElement(HomeContent, {
-        newArrivals: createElement(
+        label: createElement(
           "section",
           { "data-testid": "products" },
           "Products",
@@ -47,14 +51,14 @@ it("puts administrator banners before the real shopping content and omits the ba
       }),
     );
   const html = render();
-  expect(html.indexOf('aria-label="스토어 배너"')).toBeLessThan(
+  expect(html.indexOf('aria-label="배너"')).toBeLessThan(
     html.indexOf('aria-label="상품 카테고리"'),
   );
   expect(html).toContain('alt="Registered banner"');
   expect(html).toContain('href="/products"');
   state.home.banners = [];
   const empty = render();
-  expect(empty).not.toContain("shop-banners");
+  expect(empty).not.toContain("pf-stage");
   expect(empty).not.toContain("<img");
   expect(empty).toContain('data-testid="products"');
 });

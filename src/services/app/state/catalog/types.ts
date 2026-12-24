@@ -18,6 +18,8 @@ export type DomainState = {
   list: Query<Pageable<ProductView>, ListArgs>;
   filter: ListFilter;
   page: number;
+  /** 라벨에 새기려고 쓴 글. 홈, 상세, 라벨 새기기를 오가도 남는다. */
+  labelText: string;
   isSaving: boolean;
   error: string | null;
   /** 세 번째 제네릭이 seed 모양: 목록 항목이 곧 상세라 `ProductView` 그대로다(파생 프로젝트는 요약 타입으로 좁힌다). */
@@ -29,4 +31,5 @@ export type DomainActions = {
   setPage(page: number): void;
   navigatePage(page: number, query: string): void;
   refresh(): Promise<void>;
+  setLabelText(text: string): void;
 };

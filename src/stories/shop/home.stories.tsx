@@ -2,11 +2,9 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, within } from "storybook/test";
 import { Suspense } from "react";
-import Home, {
-  NewArrivals,
-  NewArrivalsSkeleton,
-} from "@/services/app/page/home";
+import Home, { HomeLabel } from "@/services/app/page/home";
 import TopLevelLayout from "@/app/(app)/(top-level)/layout";
+import { emptyStorefront } from "@/lib/storefront";
 import { product, sampleStore } from "../fixtures";
 const meta = {
   title: "쇼핑몰/홈",
@@ -14,9 +12,9 @@ const meta = {
   render: () => (
     <TopLevelLayout>
       <Home
-        newArrivals={
-          <Suspense fallback={<NewArrivalsSkeleton />}>
-            <NewArrivals />
+        label={
+          <Suspense fallback={null}>
+            <HomeLabel />
           </Suspense>
         }
       />
@@ -29,14 +27,14 @@ export const Sample: Story = {
   name: "견본 상점",
   parameters: { apiMock: { data: sampleStore } },
 };
-export const ProductsOnly: Story = { name: "배너 없음 · 실제 상품" };
+export const ProductsOnly: Story = { name: "배너와 진열 없음" };
 export const ManagedCollection: Story = {
   name: "관리자 진열",
   parameters: {
     apiMock: {
       data: {
         storefront: {
-          banners: [],
+          ...emptyStorefront(),
           collections: [
             { title: "관리자가 등록한 진열", productIds: [product.id] },
           ],
@@ -73,6 +71,7 @@ export const ManagedBanners: Story = {
     apiMock: {
       data: {
         storefront: {
+          ...emptyStorefront(),
           banners: [
             exampleBanner("첫 배너", "#354a63", "/products"),
             {
@@ -88,15 +87,15 @@ export const ManagedBanners: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const region = within(
-      await canvas.findByRole("region", { name: "스토어 배너" }),
-    );
-    await expect(region.getAllByRole("img")).toHaveLength(2);
-    await expect(region.queryByAltText("비공개 배너")).toBeNull();
-    await userEvent.click(region.getByRole("button", { name: "다음 배너" }));
-    await expect(await region.findByText("2 / 2")).toBeVisible();
+    const region = within(await canvas.findByRole("region", { name: "배너" }));
+    // 꺼 둔 배너는 고르는 줄에도, 큰 배너에도 없다.
+    await expect(region.getAllByRole("button")).toHaveLength(2);
     await expect(
-      region.getByRole("link", { name: "두 번째 배너" }),
+      region.queryByRole("link", { name: "비공개 배너" }),
+    ).toBeNull();
+    await userEvent.click(region.getByRole("button", { name: "두 번째 배너" }));
+    await expect(
+      await region.findByRole("link", { name: "두 번째 배너" }),
     ).toHaveAttribute("href", "/products/" + product.id);
   },
 };

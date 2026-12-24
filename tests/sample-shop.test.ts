@@ -34,6 +34,9 @@ it("links every banner, section, category and swatch to something that exists", 
     "/products",
     ...categories.map((category) => "/products?category=" + category.id),
     ...products.map((product) => "/products/" + product.id),
+    ...products
+      .filter((product) => product.detail.label)
+      .map((product) => "/label?product=" + product.id),
   ];
   for (const banner of home.banners) expect(links).toContain(banner.href);
   for (const section of home.collections)
@@ -108,6 +111,46 @@ it.each([
     await expect(sampleOrders.place()).rejects.toThrow("장바구니");
   },
 );
+
+it("keeps lines apart by label and wrap, and prices the wrap", async () => {
+  const product = products.find((p) => p.detail.label?.wraps.length)!;
+  const [sku] = product.skus;
+  const [wrap] = product.detail.label!.wraps;
+  const gift = { text: "  지우  에게 ", wrap: wrap.name };
+  await sampleCart.setQuantity(sku.id, 1);
+  await sampleCart.setQuantity(sku.id, 2, gift);
+  const { items } = await sampleCart.find();
+  expect(items).toMatchObject([
+    { quantity: 1, unitPrice: sku.price, personal: null },
+    {
+      quantity: 2,
+      unitPrice: sku.price + wrap.price,
+      personal: { text: "지우 에게", wrap: wrap.name },
+      print: { text: "지우 에게" },
+    },
+  ]);
+  await expect(
+    sampleCart.setQuantity(sku.id, sku.available, gift),
+  ).rejects.toThrow("까지 담을 수 있어요");
+  const order = await sampleOrders.find(await sampleOrders.place());
+  expect(order.items[1].personal).toEqual(items[1].personal);
+});
+
+it("has a label picture for every size and wrap", () => {
+  for (const { skus, detail } of products) {
+    if (!detail.label) continue;
+    for (const { options } of skus)
+      for (const wrap of ["", ...detail.label.wraps.map((w) => w.name)])
+        expect(
+          detail.label.views.some(
+            (view) =>
+              view.wrap === wrap &&
+              (!view.option ||
+                options.some(({ value }) => value === view.option)),
+          ),
+        ).toBe(true);
+  }
+});
 
 it("shows the same setup message in the admin guide, README and AGENTS", () => {
   for (const file of ["README.md", "AGENTS.md"]) {

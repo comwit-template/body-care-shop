@@ -2,6 +2,7 @@
 import { useOrders } from "@/services/app/state/orders";
 import { Button } from "@/lib/components/ui/button";
 import { Alert } from "@/lib/components/ui/alert";
+import { LineChoices, LinePhoto } from "@/services/app/_components/line-item";
 export { OrderDetailSkeleton } from "./skeleton";
 export default function OrderDetail({ orderId }: { orderId: string }) {
   const state = useOrders((s) => ({
@@ -27,46 +28,32 @@ export default function OrderDetail({ orderId }: { orderId: string }) {
   return (
     <main className="shop-section">
       <h1 className="shop-page-title">주문 상세</h1>
-      <p>
+      <p className="mb-6">
         {order.number} · {order.createdLabel}
-      </p>
-      <p className="mt-3">
+        <br />
         {order.statusLabel} · {order.paymentLabel} · {order.fulfillmentLabel}
       </p>
       <ul className="shop-cart-list">
         {order.items.map((item) => (
           <li key={item.id}>
-            {item.image && (
-              <img
-                src={item.image.thumb ?? item.image.url}
-                width={item.image.width}
-                height={item.image.height}
-                alt=""
-                className="w-20"
-              />
-            )}
+            <LinePhoto line={item} />
             <div>
               <h2>{item.name}</h2>
-              <p>
-                {item.optionLabel} · {item.quantity}개
-              </p>
+              <LineChoices line={item} />
+              <p>{item.quantity}개</p>
               <strong>{item.priceLabel}</strong>
             </div>
           </li>
         ))}
       </ul>
-      <dl className="my-8 grid gap-3">
+      <dl className="pf-sum">
         <div>
-          <dt>상품 금액</dt>
+          <dt>상품</dt>
           <dd>{order.subtotalLabel}</dd>
         </div>
         <div>
           <dt>배송비</dt>
           <dd>{order.shippingLabel}</dd>
-        </div>
-        <div>
-          <dt>총 결제금액</dt>
-          <dd>{order.totalLabel}</dd>
         </div>
         <div>
           <dt>배송지</dt>
@@ -83,6 +70,10 @@ export default function OrderDetail({ orderId }: { orderId: string }) {
             </dd>
           </div>
         )}
+        <div>
+          <dt>모두</dt>
+          <dd>{order.totalLabel}</dd>
+        </div>
       </dl>
       {state.error && <Alert tone="destructive">{state.error}</Alert>}
       {order.paymentStatus === "unpaid" && order.status !== "cancelled" && (

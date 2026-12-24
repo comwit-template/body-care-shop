@@ -110,6 +110,17 @@ export function OrderDetails(props: OrderDetailsProps) {
                   <span>{item.optionLabel}</span>
                   <ReferenceValue value={item.skuCode}>SKU</ReferenceValue>
                 </div>
+                {item.personal ? (
+                  <p className="text-body-sm">
+                    {item.personal.text ? (
+                      <>
+                        새길 글 <strong>{item.personal.text}</strong>
+                      </>
+                    ) : null}
+                    {item.personal.text && item.personal.wrap ? " · " : null}
+                    {item.personal.wrap}
+                  </p>
+                ) : null}
               </div>
             </div>
             <div className="shrink-0 text-right text-body-sm">

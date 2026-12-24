@@ -1,3 +1,4 @@
+import { lineKey, type Personal } from "@/lib/commerce";
 import { action } from "@comwit/state";
 import { cart as api } from "../../source";
 import { mutate } from "@/lib/commerce-state";
@@ -6,15 +7,16 @@ import type { CartActions } from "../types";
 export const manageActions = action<CartActions>(({ state }) => {
   class CartActions {
     private model = state(cart);
-    async add(skuId: string, quantity: number) {
+    async add(skuId: string, quantity: number, personal?: Personal | null) {
       if (this.model.isSaving) return false;
       this.model.isSaving = true;
       this.model.error = null;
       try {
         const current = await api.find();
         const previous =
-          current.items.find((item) => item.skuId === skuId)?.quantity ?? 0;
-        await api.setQuantity(skuId, previous + quantity);
+          current.items.find((item) => item.key === lineKey(skuId, personal))
+            ?.quantity ?? 0;
+        await api.setQuantity(skuId, previous + quantity, personal);
         await this.refresh();
         return true;
       } catch (error) {
@@ -28,9 +30,13 @@ export const manageActions = action<CartActions>(({ state }) => {
     async refresh() {
       await this.model.cart.refetch();
     }
-    async setQuantity(skuId: string, quantity: number) {
+    async setQuantity(
+      skuId: string,
+      quantity: number,
+      personal?: Personal | null,
+    ) {
       await mutate(this.model, async () => {
-        await api.setQuantity(skuId, quantity);
+        await api.setQuantity(skuId, quantity, personal);
         await this.refresh();
       });
     }

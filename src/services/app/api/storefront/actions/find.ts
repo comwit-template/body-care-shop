@@ -8,6 +8,8 @@ import {
 import {
   storefrontSchema,
   emptyStorefront,
+  linkedProduct,
+  printsOf,
   type StorefrontView,
 } from "@/lib/storefront";
 import {
@@ -15,40 +17,59 @@ import {
   presentCategory,
   presentProduct,
 } from "@/server/commerce";
+import { entityId } from "@/lib/commerce";
 import { config } from "@/server/config";
+/** 판매 중인 상품만. 지웠거나 내린 상품은 진열에서 조용히 빠진다. */
+async function findActive(id: string) {
+  try {
+    return presentProduct(await catalogRepository.findById(id, true));
+  } catch (error) {
+    if (error instanceof CommerceError && error.code === "NOT_FOUND")
+      return null;
+    throw error;
+  }
+}
+const findAllActive = async (ids: string[]) =>
+  (await Promise.all([...new Set(ids)].map(findActive))).filter(
+    (product) => product !== null,
+  );
 async function _find(): Promise<StorefrontView> {
   return commerceAction(async () => {
     const raw = await storefrontRepository.find();
     const content = raw
       ? storefrontSchema.parse(JSON.parse(raw))
       : emptyStorefront();
-    const collections = await Promise.all(
-      content.collections.map(async (section) => ({
-        title: section.title,
-        image: section.image,
-        products: (
-          await Promise.all(
-            [...new Set(section.productIds)].map(async (id) => {
-              try {
-                return presentProduct(
-                  await catalogRepository.findById(id, true),
-                );
-              } catch (error) {
-                if (
-                  error instanceof CommerceError &&
-                  error.code === "NOT_FOUND"
-                )
-                  return null;
-                throw error;
-              }
-            }),
-          )
-        ).filter((product) => product !== null),
-      })),
-    );
+    const [banners, looks, collections] = await Promise.all([
+      Promise.all(
+        content.banners
+          .filter((banner) => banner.enabled)
+          .map(async (banner) => {
+            const id = linkedProduct(banner.href);
+            const product =
+              id && entityId.safeParse(id).success
+                ? await findActive(id)
+                : null;
+            return { ...banner, ...(product ? { product } : {}) };
+          }),
+      ),
+      Promise.all(
+        content.looks.map(async ({ productIds, labels, ...look }) => {
+          const products = await findAllActive(productIds);
+          return { ...look, products, prints: printsOf(labels, products) };
+        }),
+      ),
+      Promise.all(
+        content.collections.map(async ({ productIds, ...section }) => ({
+          ...section,
+          products: await findAllActive(productIds),
+        })),
+      ),
+    ]);
     return {
       name: config.SHOP_NAME,
-      banners: content.banners.filter((banner) => banner.enabled),
+      banners,
+      closeups: content.closeups,
+      looks,
       collections: collections.filter((section) => section.products.length > 0),
       categories: (await catalogRepository.findCategories()).map(
         presentCategory,
