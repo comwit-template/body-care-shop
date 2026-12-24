@@ -172,8 +172,8 @@ export function LabelTool({
             })}
           </Choices>
         )}
-        {cart.error && <Alert tone="destructive">{cart.error}</Alert>}
         <div className="pf-label-buy">
+          {cart.error && <Alert tone="destructive">{cart.error}</Alert>}
           <strong>{formatMoney(price)}</strong>
           {me ? (
             <Button
@@ -191,14 +191,14 @@ export function LabelTool({
               <Link href="/login">로그인하고 담기</Link>
             </Button>
           )}
+          <p role="status" className="pf-label-added">
+            {added && (
+              <>
+                담았어요. <Link href="/cart">장바구니 보기</Link>
+              </>
+            )}
+          </p>
         </div>
-        <p role="status" className="pf-label-added">
-          {added && (
-            <>
-              담았어요. <Link href="/cart">장바구니 보기</Link>
-            </>
-          )}
-        </p>
         <p className="pf-label-note">{text.labelReturn}</p>
       </div>
     </section>
