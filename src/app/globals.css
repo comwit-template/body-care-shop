@@ -1229,11 +1229,11 @@
     height: var(--box);
   }
   .pf-label-page .pf-label-photo {
-    height: calc(var(--box) + var(--pf-header) - 12px);
-    padding-top: calc(var(--pf-header) - 12px);
+    height: calc(var(--box) + var(--pf-header) + 2px);
+    padding-top: calc(var(--pf-header) + 2px);
   }
   .pf-label-photo .pf-photo {
-    width: min(100%, var(--box) * 0.88);
+    width: min(100%, var(--box) * 0.84);
     max-width: none;
     margin-block: -50%;
   }
