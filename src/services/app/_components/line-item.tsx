@@ -22,7 +22,7 @@ export function LineChoices({
       {optionLabel && <p>{optionLabel}</p>}
       {personal?.text && (
         <p>
-          새긴 글 <b className="pf-engraved">{personal.text}</b>
+          라벨 문구 <b className="pf-engraved">{personal.text}</b>
         </p>
       )}
       {personal?.wrap && <p>{personal.wrap}</p>}

@@ -14,16 +14,16 @@ export function ShopFooter() {
         <Link href="/account/orders">주문 내역</Link>
       </nav>
       <p>
-        {shopInfo.company} · 대표 {shopInfo.owner} · 사업자등록번호{" "}
-        {shopInfo.businessNumber} · 통신판매업 {shopInfo.mailOrderNumber}
-        <br />
-        {[shopInfo.address, shopInfo.hours, shopInfo.phone, shopInfo.email]
-          .filter(Boolean)
-          .join(" · ")}
-        {sampleShop && (
+        {sampleShop ? (
+          text.sampleOrder
+        ) : (
           <>
+            {shopInfo.company} · 대표 {shopInfo.owner} · 사업자등록번호{" "}
+            {shopInfo.businessNumber} · 통신판매업 {shopInfo.mailOrderNumber}
             <br />
-            {text.sampleOrder}
+            {[shopInfo.address, shopInfo.hours, shopInfo.phone, shopInfo.email]
+              .filter(Boolean)
+              .join(" · ")}
           </>
         )}
       </p>

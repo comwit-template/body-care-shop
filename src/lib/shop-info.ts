@@ -4,7 +4,8 @@ export const shopInfo = {
   /** 머리글의 로고 글자와 라벨에 찍히는 상표. 소문자로 쓴다. */
   wordmark: "palmful",
   /** 검색 결과와 공유 미리보기에 나오는 한 문장. */
-  description: "두 손에 담기는 한 줌. 이름을 새겨 건네는 핸드크림과 바디케어.",
+  description:
+    "네 가지 향의 핸드크림과 바디 케어. 라벨에 이름을 새기고 선물 포장을 고르세요.",
   company: "팜풀",
   owner: "홍길동",
   businessNumber: "000-00-00000",

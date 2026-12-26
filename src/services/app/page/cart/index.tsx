@@ -52,7 +52,7 @@ function CartItems({ userId }: { userId: string }) {
   if (!cart.items.length)
     return (
       <div className="shop-empty">
-        <p>아직 담은 상품이 없어요.</p>
+        <p>장바구니가 비어 있습니다.</p>
         <Button asChild>
           <Link href="/products">상품 둘러보기</Link>
         </Button>
@@ -73,7 +73,9 @@ function CartItems({ userId }: { userId: string }) {
               </h2>
               <LineChoices line={item} />
               {!item.purchasable && (
-                <p className="text-destructive">품절이라 주문할 수 없어요</p>
+                <p className="text-destructive">
+                  재고가 부족합니다. 수량을 확인해 주세요.
+                </p>
               )}
               <QuantityStepper
                 label={item.name}
@@ -106,7 +108,7 @@ function CartItems({ userId }: { userId: string }) {
       </ul>
       <dl className="pf-sum">
         <div>
-          <dt>상품</dt>
+          <dt>상품 금액</dt>
           <dd>{formatMoney(cart.subtotal)}</dd>
         </div>
         <div>
@@ -114,17 +116,17 @@ function CartItems({ userId }: { userId: string }) {
           <dd>{cart.shippingFee ? formatMoney(cart.shippingFee) : "무료"}</dd>
         </div>
         <div>
-          <dt>모두</dt>
+          <dt>주문 합계</dt>
           <dd>{cart.totalLabel}</dd>
         </div>
       </dl>
       {state.busy || cart.items.some((item) => !item.purchasable) ? (
         <Button className="pf-wide" disabled>
-          주문하기
+          주문서 보기
         </Button>
       ) : (
         <Button className="pf-wide" asChild>
-          <Link href="/checkout">주문하기</Link>
+          <Link href="/checkout">주문서 보기</Link>
         </Button>
       )}
       {sampleShop && <p className="pf-note">{text.sampleOrder}</p>}

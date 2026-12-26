@@ -17,7 +17,7 @@ export default function Account() {
         <h1 className="shop-page-title">내 계정</h1>
         {user.me ? (
           <div className="space-y-6">
-            <p>{user.me.name}</p>
+            {!sampleShop && <p>{user.me.name}</p>}
             <nav aria-label="내 계정 메뉴" className="pf-menu">
               <Link href="/account/orders">주문 내역</Link>
               <Link href="/cart">장바구니</Link>
@@ -25,8 +25,8 @@ export default function Account() {
             </nav>
             {sampleShop ? (
               <p className="text-body-sm text-soft-foreground">
-                견본 상점이라 로그인 없이 볼 수 있어요. 주문은 이 브라우저에만
-                남아요.
+                로그인 없이 최근 체험 주문 10건을 이 브라우저에서만 확인할 수
+                있습니다.
               </p>
             ) : (
               <Button

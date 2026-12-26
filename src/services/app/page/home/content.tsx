@@ -2,7 +2,10 @@
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { storefrontText as text } from "@/lib/ui-text";
-import { ProductCard } from "@/services/app/_components/product-card";
+import {
+  ProductCard,
+  volumePrices,
+} from "@/services/app/_components/product-card";
 import { ShopFooter } from "@/services/app/_components/shop-footer";
 import { useCatalog } from "@/services/app/state/catalog";
 import { BannerStage } from "./banner-stage";
@@ -14,6 +17,9 @@ export function HomeContent({ label }: { label?: ReactNode }) {
   if (!home) return null;
   // 첫 진열은 배너 아래에 걸치고, 나머지는 분류와 함께 이어진다.
   const [first, ...rest] = home.collections;
+  const prices = first?.products.map(volumePrices) ?? [];
+  const sharedPrices =
+    prices[0] && prices.every((price) => price === prices[0]) ? prices[0] : "";
   return (
     <main className="shop-home">
       {home.banners.length > 0 && <BannerStage banners={home.banners} />}
@@ -23,15 +29,21 @@ export function HomeContent({ label }: { label?: ReactNode }) {
           data-under={home.banners.length > 0 || undefined}
           aria-label={first.title}
         >
+          {sharedPrices && <p className="pf-price-guide">{sharedPrices}</p>}
           <ul className="pf-shelf" data-count={first.products.length}>
             {first.products.map((product) => (
               <li key={product.id}>
-                <ProductCard product={product} eager />
+                <ProductCard
+                  product={product}
+                  sharedPrices={Boolean(sharedPrices)}
+                  eager
+                />
               </li>
             ))}
           </ul>
         </section>
       )}
+      {label}
       {home.categories.length > 0 && (
         <nav aria-label="상품 카테고리" className="shop-categories">
           <Link href="/products">{text.allProducts}</Link>
@@ -74,7 +86,6 @@ export function HomeContent({ label }: { label?: ReactNode }) {
           </ul>
         </section>
       ))}
-      {label}
       <Closeups closeups={home.closeups} />
       <LookRow looks={home.looks} />
       <ShopFooter />

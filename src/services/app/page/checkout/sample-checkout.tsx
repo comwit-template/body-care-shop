@@ -21,9 +21,10 @@ export function SampleCheckout() {
     cart: shopper ? s.cart.load(shopper.id) : s.cart,
     cartActions: s.actions,
   }));
-  const { actions, pending } = useCheckout((s) => ({
+  const { actions, pending, error } = useCheckout((s) => ({
     actions: s.actions,
     pending: s.isSaving,
+    error: s.error,
   }));
   if (!cart.data) return null;
   if (!cart.data.items.length)
@@ -31,7 +32,7 @@ export function SampleCheckout() {
       <main className="pf-panel">
         <h1 className="shop-page-title">주문서</h1>
         <div className="shop-empty">
-          <p>담은 상품이 없어요.</p>
+          <p>장바구니가 비어 있습니다.</p>
           <Button asChild>
             <Link href="/products">상품 둘러보기</Link>
           </Button>
@@ -55,9 +56,14 @@ export function SampleCheckout() {
           await cartActions.refresh();
         }}
       >
-        <h2>배송지</h2>
+        <h2>배송지 (선택)</h2>
+        <p className="pf-note">
+          배송지는 비워 두셔도 됩니다. 입력한 배송지는 저장하지 않습니다.
+        </p>
         <AddressFields />
         <LabelAgreement items={cart.data.items} />
+        <p className="pf-note">{text.sampleOrder}</p>
+        {error && <p role="alert">{error}</p>}
         <Button
           className="pf-wide"
           type="submit"
@@ -65,11 +71,8 @@ export function SampleCheckout() {
             pending || cart.data.items.some((line) => !line.purchasable)
           }
         >
-          {cart.data.totalLabel} 견본 주문하기
+          {cart.data.totalLabel} 주문 체험하기
         </Button>
-        <p className="pf-note">
-          {text.sampleOrder} 적은 배송지는 저장하지 않아요.
-        </p>
       </form>
     </main>
   );

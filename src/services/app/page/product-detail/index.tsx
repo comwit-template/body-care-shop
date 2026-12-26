@@ -5,6 +5,7 @@ import { keepPreviousKey } from "@/lib/state";
 import { useCatalog } from "@/services/app/state/catalog";
 import { useMobile } from "@comwit/ui";
 import { linePhoto, mainSku, type SkuView } from "@/lib/commerce";
+import { volumePrices } from "@/services/app/_components/product-card";
 import { LabelTool } from "@/services/app/_components/label-tool";
 import { Gallery } from "./gallery";
 import { Purchase } from "./purchase";
@@ -50,6 +51,7 @@ export default function ProductDetail({
       key={product.id}
       product={product}
       mobile={isMobile}
+      selected={chosen}
       onSelect={setChosen}
     />
   );
@@ -73,12 +75,21 @@ export default function ProductDetail({
       <section className="shop-product-info">
         <div>
           <h1>{product.name}</h1>
-          <p className="shop-price">{product.priceLabel}</p>
+          <p className="shop-price">
+            {volumePrices(product) || product.priceLabel}
+          </p>
           <p className="shop-description">{product.description}</p>
           {!isMobile && purchase}
         </div>
       </section>
-      {product.detail.label && <LabelTool products={[product]} />}
+      {product.detail.label && (
+        <LabelTool
+          key={`label-${product.id}`}
+          products={[product]}
+          selected={chosen}
+          onSelect={setChosen}
+        />
+      )}
       <Story detail={product.detail} />
       {isMobile && purchase}
     </main>

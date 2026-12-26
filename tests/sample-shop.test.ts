@@ -164,3 +164,26 @@ it("shows the same setup message in the admin guide, README and AGENTS", () => {
   expect(blanks.length).toBeGreaterThanOrEqual(5);
   expect(blanks.length).toBeLessThanOrEqual(8);
 });
+
+it("keeps gift options, shipping and the cart total through sample checkout", async () => {
+  const product = products.find((item) => item.detail.label?.wraps.length)!;
+  const sku = product.skus.at(-1)!;
+  const wrap = product.detail.label!.wraps[0];
+  const personal = { text: "지우에게", wrap: wrap.name };
+  await sampleCart.setQuantity(sku.id, 1, personal);
+  const cart = await sampleCart.find();
+  const order = await sampleOrders.find(await sampleOrders.place());
+  expect(order).toMatchObject({
+    total: sku.price + wrap.price + cart.shippingFee,
+    shippingFee: cart.shippingFee,
+    paymentStatus: "sample",
+    fulfillmentStatus: "sample",
+    items: [
+      {
+        optionLabel: sku.optionLabel,
+        personal,
+        unitPrice: sku.price + wrap.price,
+      },
+    ],
+  });
+});

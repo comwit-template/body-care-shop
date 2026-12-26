@@ -48,9 +48,9 @@ export const hasThumb = (file: string) =>
 
 export const categories = [
   { id: "hand-cream", name: "핸드크림", image: "lemon.webp" },
-  { id: "wash", name: "씻는 것", image: "wash.webp" },
+  { id: "wash", name: "핸드 워시·비누", image: "wash.webp" },
   { id: "body", name: "바디", image: "lotion.webp" },
-  { id: "balm-oil", name: "밤과 오일", image: "balm.webp" },
+  { id: "balm-oil", name: "밤·오일", image: "balm.webp" },
 ];
 
 /** 라벨 새기기의 글자 수, 포장, 사진. 첫 사진의 크기를 먼저 보여 준다. `option` 은 튜브의 크기 옵션과 같은 말이어야 한다. */
@@ -107,22 +107,14 @@ export const labelling = {
 };
 
 /** 성분, 만든 곳, 책임판매업자는 지어내지 않는다. 파는 사람이 확인한 값으로 바꾼다. */
-const TO_CONFIRM = "판매자가 확인해서 적을 자리예요";
-const cosmetic = (volume: string): [string, string][] => [
-  ["용량", volume],
-  ["전성분", TO_CONFIRM],
-  ["사용기한", TO_CONFIRM],
-  ["만든 곳", TO_CONFIRM],
-  ["화장품책임판매업자", TO_CONFIRM],
-  ["사용할 때 주의할 점", TO_CONFIRM],
-];
+const cosmetic = (volume: string): [string, string][] => [["용량", volume]];
 const scent = (first: string, middle: string, last: string) => ({
   title: "향",
-  columns: ["", "나는 향"],
+  columns: ["단계", "향 노트"],
   rows: [
-    ["처음", first],
-    ["중간", middle],
-    ["끝", last],
+    ["첫 향", first],
+    ["중간 향", middle],
+    ["잔향", last],
   ],
 });
 
@@ -138,20 +130,20 @@ const tube = ({
   category: "hand-cream",
   price: 28000,
   prices: { "30ml": 16000 },
-  options: [{ name: "크기", values: ["30ml", "75ml"] }],
+  options: [{ name: "용량", values: ["30ml", "75ml"] }],
   images: [`${photo}.webp`, "hand-squeeze-m.webp", "use-small.webp"],
   print: { title, line: "hand cream", at: [38.3, 40.8, 22.4, 27.8], bend: 16 },
   engrave: true,
   scenes: [
     {
       image: "use-dot.webp",
-      title: "콩알만큼",
-      text: "손등에 콩알만큼 덜면 두 손에 넉넉해요.",
+      title: "한 번에 콩알만큼",
+      text: "손등에 덜어 양손에 나눠 바르세요.",
     },
     {
       image: "hand-rub-m.webp",
-      title: "손등부터",
-      text: "손등에서 손끝으로, 마디와 손톱 둘레까지 펴 발라요.",
+      title: "손끝까지 고르게",
+      text: "손등에서 손끝으로 펴 바르고 손가락 마디와 손톱 주변까지 문질러 주세요.",
     },
     {
       image: "texture-cream.webp",
@@ -159,7 +151,7 @@ const tube = ({
       text: "흘러내리지 않고, 문지르면 얇게 펴져요.",
     },
   ],
-  facts: cosmetic("75ml, 30ml"),
+  facts: cosmetic("30ml, 75ml"),
 });
 
 export const items: SampleItem[] = [
@@ -168,7 +160,8 @@ export const items: SampleItem[] = [
     photo: "lemon",
     title: "lemon pith",
     name: "레몬 속껍질 핸드크림",
-    description: "껍질 안쪽 하얀 부분처럼 쌉쌀하고 맑은 향이에요.",
+    description:
+      "레몬 껍질의 쌉쌀한 향에 흰 꽃 향이 섞이고, 마른 나무 향이 남아요.",
     table: scent("레몬 껍질", "흰 꽃", "마른 나무"),
   }),
   tube({
@@ -176,7 +169,7 @@ export const items: SampleItem[] = [
     photo: "fig",
     title: "fig leaf",
     name: "무화과 잎 핸드크림",
-    description: "잎을 손으로 비볐을 때처럼 푸릇하고 살짝 달아요.",
+    description: "푸릇한 잎 향 뒤로 덜 익은 무화과의 은은한 단향이 따라와요.",
     table: scent("푸른 잎", "덜 익은 무화과", "코코넛 껍질"),
   }),
   tube({
@@ -184,7 +177,7 @@ export const items: SampleItem[] = [
     photo: "rice",
     title: "rice milk",
     name: "쌀우유 핸드크림",
-    description: "갓 지은 밥에서 올라오는 김처럼 포근한 향이에요.",
+    description: "따뜻한 쌀과 우유의 부드러운 향에 흰 사향이 포근하게 남아요.",
     table: scent("따뜻한 쌀", "우유", "흰 사향"),
   }),
   tube({
@@ -192,7 +185,7 @@ export const items: SampleItem[] = [
     photo: "cedar",
     title: "cypress bath",
     name: "편백 욕조 핸드크림",
-    description: "물을 막 받은 나무 욕조 옆에 앉은 것 같은 향이에요.",
+    description: "젖은 편백의 시원한 나무 향과 촉촉한 이끼 향이 어우러져요.",
     table: scent("젖은 편백", "맑은 물", "이끼"),
   }),
   {
@@ -212,8 +205,8 @@ export const items: SampleItem[] = [
     scenes: [
       {
         image: "texture-lotion.webp",
-        title: "흐르는 로션",
-        text: "팔 하나에 두 번 눌러 쓰는 양이면 돼요.",
+        title: "가벼운 로션",
+        text: "팔 한쪽에 두 번 펌핑한 양을 발라 주세요.",
       },
     ],
     facts: cosmetic("250ml"),
@@ -251,7 +244,7 @@ export const items: SampleItem[] = [
       {
         image: "texture-oil.webp",
         title: "맑은 오일",
-        text: "손바닥에서 데운 다음 발라요.",
+        text: "양손을 가볍게 비벼 오일을 데운 뒤 발라 주세요.",
       },
     ],
     facts: cosmetic("100ml"),
@@ -273,7 +266,7 @@ export const items: SampleItem[] = [
       {
         image: "texture-scrub.webp",
         title: "녹는 알갱이",
-        text: "두 손가락으로 뜬 만큼이면 팔다리에 충분해요.",
+        text: "두 손가락으로 한 번 떠서 팔과 다리에 나눠 바르세요.",
       },
     ],
     soldOut: [""],
@@ -316,25 +309,25 @@ export const banners = (
     {
       image: "hand-cup.webp",
       title: "레몬 속껍질",
-      text: "두 손에\n담기는 한 줌",
+      text: "네 가지 향,\n나만의 라벨",
       product: "lemon-pith",
     },
     {
       image: "hand-squeeze.webp",
       title: "무화과 잎",
-      text: "콩알만큼\n꾹 짜서",
+      text: "푸른 잎과\n무화과의 단향",
       product: "fig-leaf",
     },
     {
       image: "hand-rub.webp",
       title: "쌀우유",
-      text: "손등부터\n천천히",
+      text: "쌀과 우유의\n포근한 향",
       product: "rice-milk",
     },
     {
       image: "hand-pass.webp",
       title: "편백 욕조",
-      text: "이름을 새겨\n건네요",
+      text: "이름을 새긴\n핸드크림 선물",
       product: "cypress-bath",
       engraved: {
         text: "지우에게",
@@ -395,7 +388,7 @@ export const sections: { title: string; image?: string; items: string[] }[] = [
     items: ["lemon-pith", "fig-leaf", "rice-milk", "cypress-bath"],
   },
   {
-    title: "손 다음은 몸",
+    title: "핸드 & 바디 케어",
     items: [
       "hand-wash",
       "body-lotion",
@@ -406,6 +399,3 @@ export const sections: { title: string; image?: string; items: string[] }[] = [
     ],
   },
 ];
-
-export const detailNotice =
-  "견본 상품이에요. 사진은 AI로 만들었고 가격, 용량, 재고는 예시예요. 실제 상품으로 바꿔 주세요.";

@@ -27,16 +27,18 @@ const buyable = (sku: SkuView) => sku.active && sku.available > 0;
 export function Purchase({
   product,
   mobile,
+  selected,
   onSelect,
 }: {
   product: ProductView;
   mobile: boolean;
-  onSelect?(sku: SkuView): void;
+  selected?: SkuView;
+  onSelect(sku: SkuView): void;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   // 첫 사진과 같은 옵션을 골라 둔 채로 시작한다.
-  const [skuId, setSkuId] = useState(mainSku(product)?.id ?? "");
+  const skuId = selected?.id ?? mainSku(product)?.id;
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
   const cart = useCart((s) => ({
@@ -70,10 +72,9 @@ export function Purchase({
               pressed={skuId === item.id}
               disabled={!buyable(item) || cart.busy}
               onClick={() => {
-                setSkuId(item.id);
                 setQuantity(1);
                 setAdded(false);
-                onSelect?.(item);
+                onSelect(item);
               }}
             >
               {swatchColor(product, item) && (
@@ -107,7 +108,7 @@ export function Purchase({
       {cart.error && <Alert tone="destructive">{cart.error}</Alert>}
       {!me ? (
         <Button asChild>
-          <Link href="/login">로그인하고 구매하기</Link>
+          <Link href="/login">로그인하고 담기</Link>
         </Button>
       ) : canBuy ? (
         <div className="shop-purchase-actions">
@@ -116,10 +117,10 @@ export function Purchase({
             disabled={blocked}
             onClick={() => void submit(false)}
           >
-            장바구니
+            담기
           </Button>
           <Button disabled={blocked} onClick={() => void submit(true)}>
-            구매하기
+            담고 장바구니 보기
           </Button>
         </div>
       ) : (
@@ -129,7 +130,10 @@ export function Purchase({
       )}
       {added && !mobile && <Added />}
       {product.detail.label && (
-        <Link href={`/label?product=${product.id}`} className="pf-link">
+        <Link
+          href={`/label?${new URLSearchParams({ product: product.id, option: sku?.optionLabel ?? "" })}`}
+          className="pf-link"
+        >
           {text.labelLead}
         </Link>
       )}
@@ -144,7 +148,7 @@ export function Purchase({
             ? "품절"
             : product.skus.length > 1
               ? "옵션 선택"
-              : "구매하기"}
+              : "수량 선택"}
         </Button>
       </div>
       <BottomSheet open={open} onOpenChange={setOpen}>
@@ -164,7 +168,7 @@ export function Purchase({
 function Added() {
   return (
     <p role="status" className="pf-added">
-      담았어요. <Link href="/cart">장바구니 보기</Link>
+      담았습니다. <Link href="/cart">장바구니 보기</Link>
     </p>
   );
 }

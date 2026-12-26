@@ -136,7 +136,7 @@ export const sampleOrders: CustomerOrdersAPI & {
   },
   async find(id) {
     const order = savedOrders().find((entry) => entry.id === id);
-    if (!order) throw new Error("주문을 찾을 수 없어요.");
+    if (!order) throw new Error("이 브라우저에서 해당 주문을 찾을 수 없습니다.");
     return order;
   },
   async cancel(id) {
@@ -170,12 +170,12 @@ export const sampleOrders: CustomerOrdersAPI & {
       expiresLabel: "",
       subtotalLabel: formatMoney(cart.subtotal),
       shippingFee: cart.shippingFee,
-      shippingLabel: formatMoney(cart.shippingFee),
+      shippingLabel: cart.shippingFee ? formatMoney(cart.shippingFee) : "무료",
       address: {
         name: "",
         phone: "",
         postalCode: "",
-        address: "견본 주문은 배송하지 않아요.",
+        address: "체험 주문은 배송지를 저장하지 않습니다.",
         detail: "",
         memo: "",
       },

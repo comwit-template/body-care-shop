@@ -349,12 +349,26 @@
   }
 }
 .pf-card-text {
+  z-index: 1;
   position: absolute;
   inset: 18px 16px auto 18px;
   display: grid;
   gap: 1px;
   font-size: 14px;
   line-height: 1.45;
+}
+.pf-price-guide {
+  display: none;
+}
+.pf-card[data-compare] .pf-card-text {
+  position: relative;
+  inset: auto;
+  padding: 14px 16px 6px;
+  margin-bottom: -23%;
+  text-wrap: balance;
+}
+.pf-card[data-compare] {
+  display: flow-root;
 }
 .pf-card-text b {
   font-weight: 600;
@@ -449,7 +463,7 @@
   background: var(--lemon);
 }
 .shop-home .pf-label {
-  margin-top: 104px;
+  margin-top: 56px;
 }
 .pf-label-photo {
   align-self: center;
@@ -1176,6 +1190,21 @@
     bottom: 11px;
     height: 2px;
   }
+  .pf-price-guide {
+    display: block;
+    background: var(--silver);
+    text-align: center;
+    padding: 10px;
+    font-size: 13px;
+    font-weight: 550;
+    border-bottom: 1px solid var(--line-strong);
+  }
+  .pf-shared-price {
+    display: none;
+  }
+  .pf-card[data-compare] .pf-card-text {
+    padding: 10px 6px 4px 10px;
+  }
   .pf-first[data-under] {
     margin-top: -56px;
   }
@@ -1209,7 +1238,7 @@
     padding-inline: 16px;
   }
   .shop-home .pf-label {
-    margin-top: 64px;
+    margin-top: 28px;
   }
   .pf-label {
     /* 사진 칸의 높이와, 붙어 있을 때 사진 아래 끝이 놓이는 자리. */

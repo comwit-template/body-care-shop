@@ -15,7 +15,6 @@ import {
   banners,
   categories as groups,
   closeups,
-  detailNotice,
   hasThumb,
   items,
   labelling,
@@ -123,7 +122,7 @@ const products: ProductView[] = items.map((item) => {
           }
         : null,
       label: item.engrave ? label : null,
-      notice: detailNotice,
+      notice: "",
     },
     skus,
     priceLabel: formatPriceRange(skus.map((sku) => sku.price)),

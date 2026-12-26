@@ -1,4 +1,5 @@
 "use client";
+import { formatMoney } from "@/lib/commerce";
 import { useOrders } from "@/services/app/state/orders";
 import { Button } from "@/lib/components/ui/button";
 import { Alert } from "@/lib/components/ui/alert";
@@ -41,14 +42,14 @@ export default function OrderDetail({ orderId }: { orderId: string }) {
               <h2>{item.name}</h2>
               <LineChoices line={item} />
               <p>{item.quantity}개</p>
-              <strong>{item.priceLabel}</strong>
+              <strong>{formatMoney(item.unitPrice * item.quantity)}</strong>
             </div>
           </li>
         ))}
       </ul>
       <dl className="pf-sum">
         <div>
-          <dt>상품</dt>
+          <dt>상품 금액</dt>
           <dd>{order.subtotalLabel}</dd>
         </div>
         <div>
@@ -71,7 +72,7 @@ export default function OrderDetail({ orderId }: { orderId: string }) {
           </div>
         )}
         <div>
-          <dt>모두</dt>
+          <dt>주문 합계</dt>
           <dd>{order.totalLabel}</dd>
         </div>
       </dl>
